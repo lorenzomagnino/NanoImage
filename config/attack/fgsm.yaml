@@ -1,0 +1,5 @@
+# @package _global_.attack
+epsilon: 0.009
+search_method: linear
+epsilon_max: 0.3
+epsilon_step: 0.001

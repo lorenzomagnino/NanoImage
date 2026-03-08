@@ -1,0 +1,4 @@
+# @package _global_.training
+learning_rate: 1.6666666666666667e-4
+epochs: 1
+sampling: linear

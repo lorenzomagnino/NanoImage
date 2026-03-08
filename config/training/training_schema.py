@@ -5,8 +5,6 @@ from dataclasses import dataclass
 class TrainingConfig:
     """Training hyperparameters configuration."""
 
-    learning_rate: float = 1e-3
-    batch_size: int = 32
-    num_epochs: int = 100
-    optimizer: str = "adam"
-    weight_decay: float = 1e-5
+    learning_rate: float = 1.6666666666666667e-4
+    epochs: int = 1
+    sampling: str = "linear"

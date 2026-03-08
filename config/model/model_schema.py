@@ -1,11 +1,9 @@
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 
 @dataclass
 class ModelConfig:
     """Model architecture configuration."""
 
-    name: str = "default_model"
-    hidden_dim: int = 128
-    num_layers: int = 2
-    activation: str = "relu"
+    layers: list = field(default_factory=lambda: [784, 64, 64, 10])
+    activation: str = "approx_relu"
