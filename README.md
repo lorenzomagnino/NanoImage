@@ -1,121 +1,108 @@
 <div align="center">
-  <img src="favicon.svg" alt="RoboML Research Template" width="110" height="110">
+  <img src="favicon.svg" alt="NanoImage" width="110" height="110">
 </div>
 
 <br>
 <br>
 
-#  🧩 RoboML Research Template
+# NanoImage
 
-A lightweight, opinionated template for running machine learning and robotics research projects. It provides a standardized structure for experiments, data handling, logging, and evaluation, with ready-to-use configs and scripts for reproducible workflows.
+Adversarial examples on MNIST using **pure NumPy** — no PyTorch, no TensorFlow. Implements the Fast Gradient Sign Method (FGSM) on a from-scratch neural network trained with SGD and backpropagation.
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
-[![Python](https://img.shields.io/badge/python-3.8+-blue.svg)](https://www.python.org/downloads/)
+[![Python](https://img.shields.io/badge/python-3.10+-blue.svg)](https://www.python.org/downloads/)
 [![uv](https://img.shields.io/badge/uv-package%20manager-purple.svg)](https://github.com/astral-sh/uv)
 [![Ruff](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/astral-sh/ruff/main/assets/badge/v2.json)](https://github.com/astral-sh/ruff)
 [![Code style: black](https://img.shields.io/badge/code%20style-black-000000.svg)](https://github.com/psf/black)
 [![pre-commit](https://img.shields.io/badge/pre--commit-enabled-brightgreen?logo=pre-commit&logoColor=white)](https://github.com/pre-commit/pre-commit)
 
+## What it does
 
-
-## Projects Built with RoboML Research Template
-
-Projects that used RoboML template:
-
-[![proteinRL](https://img.shields.io/badge/lorenzomagnino-proteinRL-4c1d95?style=flat-square&logo=github&logoColor=white)](https://github.com/lorenzomagnino/proteinRL)
-[![dedaFP](https://img.shields.io/badge/lorenzomagnino-dedaFP-4c1d95?style=flat-square&logo=github&logoColor=white)](https://github.com/lorenzomagnino/dedaFP)
-[![Bench-MFG](https://img.shields.io/badge/lorenzomagnino-Bench--MFG-4c1d95?style=flat-square&logo=github&logoColor=white)](https://github.com/lorenzomagnino/Bench-MFG)
-
-Let me know if you use this template!!
-
-
-## Features
-
-- **Hydra Configuration Management**: Modular config structure with separate files for model, training, and wandb settings
-- **Type-Safe Configs**: Dataclass schemas for configuration validation and IDE support
-- **Wandb Integration**: Built-in experiment tracking and logging
-- **Fast Package Management**: Uses `uv` for quick dependency installation
-- **Development Tools**: Pre-commit hooks with ruff and black for code quality
-- **Auto-formatting**: Ruff automatically formats Python files on save (VS Code/Cursor)
+1. **Downloads MNIST** automatically via `urllib` (no ML framework required), cached in `~/.cache/nanoimage/mnist/`
+2. **Trains a fully-connected network** (784 → 64 → 64 → 10) with SGD and cross-entropy loss, using a smooth approximation of ReLU: $\frac{x + \sqrt{x^2 + a^2}}{2}$
+3. **Runs FGSM** — perturbs each test image by $x_{\text{adv}} = x + \varepsilon \cdot \text{sign}(\nabla_x J)$ and reports clean vs. adversarial accuracy
+4. **Searches for the minimum $\varepsilon$** that fools the network, via linear scan or binary search
 
 ## Setup
 
-### Prerequisites
+**Prerequisites:** Python 3.10+, [uv](https://github.com/astral-sh/uv)
 
-- Python 3.8+
-- [uv](https://github.com/astral-sh/uv) package manager
-
-### Installation
-
-1. Clone the repository:
 ```bash
-git clone <repository-url>
-cd roboml-research-template
-```
-
-2. Install dependencies:
-```bash
-uv venv
-source .venv/bin/activate
+git clone https://github.com/lorenzomagnino/NanoImage
+cd NanoImage
+uv venv && source .venv/bin/activate
 make install
 ```
 
-**Note**: This template installs dependencies directly rather than using `pip install -e ".[dev]"` because it's structured as a template repository, not an installable Python package.
-
-3. (Optional) Install pre-commit hooks:
+Optionally install pre-commit hooks:
 ```bash
 make pre-commit-install
 ```
 
-### Try it! It's simple
+## Usage
+
 ```bash
-python main.py
+make run
 ```
 
-### Configuration
+This trains the model, runs FGSM at `epsilon=0.009`, and prints a robustness report.
 
-Configuration files are located in the `config/` directory:
-- `defaults.yaml`: Main defaults file that imports all configs
-- `model.yaml`: Model architecture parameters
-- `training.yaml`: Training hyperparameters
-- `wandb.yaml`: Wandb project settings
-- `config.yaml`: General experiment settings
-
-Override config values via command line:
+Override any config value via Hydra CLI:
 ```bash
-python main.py training.learning_rate=0.01 training.batch_size=64
+uv run python main.py model=large attack.epsilon=0.02 training.epochs=2
 ```
 
-### Development
+## Configuration
 
-- **Lint code**: `make lint`
-- **Format code**: `make format`
-- **Run tests**: `make test`
-- **Clean cache**: `make clean`
+Config files live in `config/` and are managed by [Hydra](https://hydra.cc):
+
+| Group | File | Description |
+|---|---|---|
+| model | `small.yaml` | [784, 64, 64, 10], approx_relu (default) |
+| model | `large.yaml` | [784, 128, 128, 10], relu |
+| training | `default.yaml` | lr=1.67e-4, epochs=1, sampling=linear |
+| attack | `fgsm.yaml` | epsilon=0.009, binary/linear search |
+
+Key parameters:
+```bash
+uv run python main.py model=large
+uv run python main.py attack.epsilon=0.05 attack.search_method=binary
+uv run python main.py training.epochs=3 training.sampling=random
+```
 
 ## Project Structure
 
 ```
-roboml-research-template/
-├── config/              # Hydra configuration files
-│   ├── config_schema.py # Dataclass schemas
-│   ├── defaults.yaml    # Main defaults
-│   ├── model.yaml       # Model config
-│   ├── training.yaml    # Training config
-│   ├── wandb.yaml       # Wandb config
-│   └── config.yaml      # General config
-├── networks/            # Network architectures
-├── learner/             # Learning algorithms
-├── tests/               # Test files
-└── main.py              # Entry point
+NanoImage/
+├── nanoimage/               # Core package (pure NumPy)
+│   ├── data.py              # MNIST download + preprocessing
+│   ├── model.py             # NeuralNetwork class (forward, backprop, SGD)
+│   ├── attacks.py           # FGSM + epsilon search (linear & binary)
+│   └── trainer.py           # Training loop + adversarial training
+├── config/
+│   ├── defaults.yaml        # Hydra root config
+│   ├── config_schema.py     # Dataclass schemas
+│   ├── model/               # small.yaml, large.yaml
+│   ├── training/            # default.yaml
+│   └── attack/              # fgsm.yaml
+├── tests/
+│   ├── test_model.py        # Forward pass, backprop, SGD
+│   ├── test_attacks.py      # FGSM shape, clipping, epsilon search
+│   └── test_data.py         # MNIST shapes, dtypes, one-hot
+├── main.py                  # Entry point
+├── pyproject.toml
+└── Makefile
 ```
 
+## Development
 
-
-## Contributing
-
-Contributions are welcome! Please see [CONTRIBUTING.md](CONTRIBUTING.md) for guidelines.
+```bash
+make test     # run pytest
+make lint     # ruff check
+make format   # black
+make clean    # remove cache / hydra outputs
+```
 
 ## License
 
-See LICENSE file for details.
+See [LICENSE](LICENSE) for details.
