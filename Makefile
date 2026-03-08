@@ -11,13 +11,13 @@ help:
 	@echo "  make clean                - Clean cache files"
 
 install:
-	uv pip install hydra-core wandb torch omegaconf ruff black pytest pre-commit rich
+	uv pip install -e ".[dev]"
 
 run:
 	uv run python main.py
 
 test:
-	uv run pytest tests/
+	uv run pytest tests/ -v
 
 lint:
 	uv run ruff check .
